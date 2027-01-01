@@ -28,20 +28,12 @@ Module.register("MMM-FroniusSolar3", {
     start: function () {
         this.solarData = null;
         this.solarSOC = null; // Added for SOC
-        console.log("[MMM-FroniusSolar] Sending configuration to node_helper...");
+        console.log("[MMM-FroniusSolar3] Sending configuration to node_helper...");
         this.sendSocketNotification("SET_CONFIG", this.config); // Send configuration to node_helper
-        this.scheduleUpdate(); // Schedule periodic updates
     },
 
     getStyles: function () {
         return ["MMM-FroniusSolar3.css", "https://code.iconify.design/2/2.2.1/iconify.min.js"];
-    },
-
-    scheduleUpdate: function () {
-        const self = this;
-        setInterval(function () {
-            self.sendSocketNotification("GET_FRONIUS_DATA");
-        }, this.config.updateInterval);
     },
 
     socketNotificationReceived: function (notification, payload) {
@@ -50,11 +42,10 @@ Module.register("MMM-FroniusSolar3", {
                 P_Akku: Math.round(payload.P_Akku),
                 P_Grid: Math.round(payload.P_Grid),
                 P_Load: Math.round(payload.P_Load), // Placeholder, actual calculation follows
-                P_PV: Math.round(payload.P_PV)
+                P_PV: Math.round(payload.P_PV),
+                P_House: Math.round(payload.P_House)
             };
-	    this.solarSOC = payload.Inverters && payload.Inverters["1"] && payload.Inverters["1"].SOC
-            ? Math.round(payload.Inverters["1"].SOC)
-            : 0; // Fallback to 0 if SOC is undefined
+	    this.solarSOC = Math.round(payload.SOC);
             this.updateDom();
         }
     },
@@ -73,8 +64,8 @@ getDom: function () {
     const maxPower = this.config.MaxPower;
     const maxPowerPV = this.config.MaxPowerPV;
  
-    // Calculate P_Load as outerPower
-    const outerPower = this.solarData.P_Grid + this.solarData.P_Akku + this.solarData.P_PV;
+    // House consumption
+    const outerPower = this.solarData.P_House;
 
     const createGauge = (label, icon, value, percentage, color, subValue = null) => {
         const gaugeDiv = document.createElement("div");
